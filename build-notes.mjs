@@ -1,15 +1,18 @@
-// Usage : node build-notes.mjs notesIE1.xlsx [dossier_data=_data] [--sans-code]
-// Produit  <dossier_data>/notesIE1.json  (à committer : notes chiffrées + stats de classe)
-// et       codes_IE1.csv                 (à garder PRIVÉ : numéro ; code personnel)
+// Usage : node build-notes.mjs notesIE2.xlsx [dossier_data=_data] [--sans-code] [--rang]
+// Produit  <dossier_data>/notesIE2.json  (nom = celui du classeur ; à committer : notes chiffrées + stats)
+// et, sans --sans-code, codes_IE2.csv    (à garder PRIVÉ : numéro ; code personnel)
+// --rang : inclut le rang de chaque étudiant dans ses données (par défaut : non)
 // npm i -D exceljs
 import ExcelJS from 'exceljs';
 import { randomBytes, createHash, webcrypto } from 'node:crypto';
 import { writeFileSync, mkdirSync } from 'node:fs';
+import { basename } from 'node:path';
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const [file = 'notesIE1.xlsx', dataDir = '_data'] = args;
 const SANS_CODE = process.argv.includes('--sans-code');
-const AFFICHER_RANG = true;
+const AFFICHER_RANG = process.argv.includes('--rang');
+const slug = basename(file).replace(/\.xlsx$/i, ''); // ex. notesIE2
 const ITER = 600_000;
 const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans O/0/I/1/L
 
@@ -89,7 +92,7 @@ const data = {
   exercices: exos, questions, eleves: out.sort(() => Math.random() - .5), // ordre mélangé
 };
 mkdirSync(dataDir, { recursive: true });
-writeFileSync(`${dataDir}/notesIE1.json`, JSON.stringify(data));
-if (!SANS_CODE) writeFileSync('codes_IE1.csv', 'numero;code\n' + codes.join('\n') + '\n');
+writeFileSync(`${dataDir}/${slug}.json`, JSON.stringify(data));
+if (!SANS_CODE) writeFileSync(`codes_${slug.replace(/^notes/, '')}.csv`, 'numero;code\n' + codes.join('\n') + '\n');
 console.log(`${eleves.filter(e => Math.abs(e.note - e.somme) > 1e-6).length} note(s) différent de la somme des points.`);
 console.log(`${eleves.length} étudiants, ${qs.length} questions, barème ${total}.`);
